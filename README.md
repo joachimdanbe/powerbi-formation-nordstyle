@@ -1,10 +1,6 @@
 # Formation Power BI : le cas NordStyle
 
-Je suis un programme de formation Power BI en 10 leçons, de 3 heures chacune. J'ai conçu ce programme moi-même. Ce dépôt garde ce que je produis au fil des leçons : les rapports, les mesures DAX et mes notes.
-
-Je suis le programme avec Claude (Anthropic), qui joue le rôle du formateur. Il me donne les consignes étape par étape et vérifie mes résultats sur les données. Je construis les rapports moi-même dans Power BI Desktop. Les notes de ce dépôt ont été rédigées avec son aide.
-
-[à compléter : une ou deux phrases sur pourquoi je fais cette formation et ce que j'en attends]
+Je suis un programme de formation Power BI en 10 leçons, de 3 heures chacune. Ce dépôt garde ce que je produis au fil des leçons : les rapports, les mesures DAX et mes notes.
 
 ## Le scénario
 
