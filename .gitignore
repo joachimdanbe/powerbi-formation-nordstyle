@@ -1,0 +1,10 @@
+# Les fichiers Excel de données ne sont pas versionnés
+*.xlsx
+*.xls
+
+# Fichiers temporaires
+~$*
+*.tmp
+*.pbix.bak
+.DS_Store
+Thumbs.db

@@ -1,0 +1,105 @@
+// Formation Power BI : cas NordStyle
+// Toutes les colonnes et mesures écrites pendant les leçons 3 à 5.
+// Tables du modèle : Ventes (faits), Produits, Clients, Magasins, Dates.
+
+// =====================================================================
+// LEÇON 3 : table de dates
+// =====================================================================
+
+// Table calculée. Bornes fixes : CALENDARAUTO aurait pris les dates
+// d'ouverture des magasins (2014) et les dates d'inscription des clients.
+Dates = CALENDAR(DATE(2023, 1, 1), DATE(2025, 12, 31))
+
+// Colonnes calculées de la table Dates
+Année           = YEAR(Dates[Date])
+N° Mois         = MONTH(Dates[Date])                      // colonne de tri, masquée
+Mois            = FORMAT(Dates[Date], "mmmm", "fr-FR")    // trier par N° Mois
+Trimestre       = "T" & QUARTER(Dates[Date])
+Jour Semaine    = FORMAT(Dates[Date], "dddd", "fr-FR")    // trier par N° Jour Semaine
+N° Jour Semaine = WEEKDAY(Dates[Date], 2)                 // lundi = 1, masquée
+
+// =====================================================================
+// LEÇON 4 : mesures de base (dossier d'affichage : Mesures Clés)
+// =====================================================================
+
+CA Total = SUM(Ventes[Montant Net (€)])
+
+Quantité Vendue = SUM(Ventes[Quantité])
+
+// Une commande peut avoir plusieurs lignes : on compte les ID distincts.
+// COUNTROWS(Ventes) compterait les lignes (47 425 au lieu de 27 117).
+Nombre de Commandes = DISTINCTCOUNT(Ventes[ID Commande])
+
+Nombre de Lignes = COUNTROWS(Ventes)
+
+Nombre de Clients Uniques = DISTINCTCOUNT(Ventes[ID Client])
+
+Nombre de Produits Vendus = DISTINCTCOUNT(Ventes[ID Produit])
+
+Panier Moyen = DIVIDE([CA Total], [Nombre de Commandes])
+
+CA Moyen par Client = DIVIDE([CA Total], [Nombre de Clients Uniques])
+
+Prix Moyen = DIVIDE([CA Total], [Quantité Vendue])
+
+// Calcul ligne par ligne (quantité x coût du produit), puis somme.
+Coût Total = SUMX(Ventes, Ventes[Quantité] * RELATED(Produits[Coût Unitaire (€)]))
+
+Marge Totale = [CA Total] - [Coût Total]
+
+// Un ratio se calcule en divisant les totaux, pas en moyennant des ratios.
+Taux de Marge = DIVIDE([Marge Totale], [CA Total])
+
+// Mesures d'exercice (CALCULATE et FILTER)
+CA Chaussures = CALCULATE([CA Total], Produits[Catégorie] = "Chaussures")
+
+Part Chaussures = DIVIDE([CA Chaussures], [CA Total])
+
+CA Grosses Ventes = CALCULATE([CA Total], FILTER(Ventes, Ventes[Montant Net (€)] > 200))
+
+Part Grosses Ventes = DIVIDE([CA Grosses Ventes], [CA Total])
+
+// =====================================================================
+// LEÇON 5 : Time Intelligence (dossier d'affichage : Intelligence Temporelle)
+// =====================================================================
+
+CA YTD = TOTALYTD([CA Total], Dates[Date])
+
+CA QTD = TOTALQTD([CA Total], Dates[Date])
+
+CA MTD = TOTALMTD([CA Total], Dates[Date])
+
+CA Année Précédente = CALCULATE([CA Total], SAMEPERIODLASTYEAR(Dates[Date]))
+
+// En DAX, un vide compte pour 0 dans une soustraction.
+// Sans cette protection, l'évolution de 2023 affichait le CA entier.
+Evolution CA =
+VAR _prec = [CA Année Précédente]
+RETURN IF(NOT ISBLANK(_prec), [CA Total] - _prec)
+
+Evolution CA % = DIVIDE([Evolution CA], [CA Année Précédente])
+
+// Moyenne mobile sur 3 mois, calculée pour un mois précis.
+// On part du 1er du mois, deux mois avant. Le test _debut >= _premiereDate
+// évite que la fenêtre soit ramenée au début du calendrier
+// (janvier et février 2023 affichaient 132 400 au lieu d'un vide).
+CA Moyenne Mobile 3M =
+VAR _debut = EDATE(MIN(Dates[Date]), -2)
+VAR _premiereDate = CALCULATE(MIN(Dates[Date]), ALL(Dates))
+VAR _ca3Mois = CALCULATE([CA Total], DATESINPERIOD(Dates[Date], _debut, 3, MONTH))
+RETURN
+IF(HASONEVALUE(Dates[N° Mois]) && _debut >= _premiereDate, DIVIDE(_ca3Mois, 3))
+
+// Cumul comparé au cumul de l'an dernier (cartes KPI)
+CA YTD N-1 = CALCULATE([CA YTD], SAMEPERIODLASTYEAR(Dates[Date]))
+
+Variation YTD % =
+VAR _prec = [CA YTD N-1]
+RETURN IF(NOT ISBLANK(_prec), DIVIDE([CA YTD] - _prec, _prec))
+
+Indicateur YTD =
+IF(ISBLANK([Variation YTD %]), "—",
+    IF([Variation YTD %] >= 0, "▲ ", "▼ ") & FORMAT(ABS([Variation YTD %]), "0.0%") & " vs N-1")
+
+// Couleur utilisée en mise en forme conditionnelle (Field value)
+Couleur YTD = IF([Variation YTD %] >= 0, "#2E7D32", "#C62828")
